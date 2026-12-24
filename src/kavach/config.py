@@ -27,8 +27,23 @@ class Settings(BaseSettings):
     llm_model: str = "gemini-3.8-flash"  # current as of 2026-12
     llm_temperature: float = 0.0
     llm_fallback_providers: list[str] = Field(default_factory=lambda: ["groq", "ollama"])
-    llm_max_retries: int = 4
+    llm_max_retries: int = 2
     ollama_base_url: str = "http://localhost:11434"
+
+    # LLM assists are OPT-IN. The deterministic rules + tools are the workhorse and
+    # run instantly at ₹0; the LLM adds (a) fuzzy entity extraction (company/title)
+    # and (b) tool ordering/early-stop. Both are OFF by default because Gemini 3.x
+    # "thinking" makes structured calls slow (~30s) — too slow for a chat bot. Turn
+    # them on for richer analysis when latency isn't critical. Forced off in tests.
+    use_llm_planner: bool = False
+    use_llm_extract: bool = False
+
+    # Network-dependent tool behavior. Off in tests for offline determinism.
+    # When off, domain_check does look-alike analysis only (no WHOIS/DNS) and
+    # company_verifier is skipped. link_analyzer is pure-rules regardless; it only
+    # follows redirects when link_follow_redirects is on (off by default — SSRF risk).
+    enable_network_tools: bool = True
+    link_follow_redirects: bool = False
 
     # --- guardrails / budgets ---
     max_steps: int = 6

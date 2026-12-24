@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 import pytest
 
 # A strong fake job-scam message that trips several red-flag rules.
@@ -19,6 +21,21 @@ GENUINE_TEXT = (
     "is a technical interview on 5 Jan; our recruiter rekha.m@zohocorp.com will share "
     "a calendar invite. No payment is ever required. Details: careers.zoho.com"
 )
+
+
+@pytest.fixture(autouse=True)
+def _offline(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Force the agent fully offline/deterministic for every test: no LLM calls,
+    regardless of any .env the developer has locally. Individual tests that want
+    to exercise the LLM path re-enable it and monkeypatch the model."""
+    monkeypatch.setenv("KAVACH_USE_LLM_PLANNER", "false")
+    monkeypatch.setenv("KAVACH_USE_LLM_EXTRACT", "false")
+    monkeypatch.setenv("KAVACH_ENABLE_NETWORK_TOOLS", "false")
+    from kavach.config import get_settings
+
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 @pytest.fixture

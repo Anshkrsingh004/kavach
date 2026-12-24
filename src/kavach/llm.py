@@ -15,6 +15,7 @@ use, so the test suite (fake models) never needs a provider package or API key.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
 
@@ -53,19 +54,16 @@ def _build(provider: str, model: str) -> BaseChatModel:
     return init_chat_model(model, model_provider=provider, **kwargs)
 
 
-@lru_cache
-def get_chat_model() -> Runnable:
-    """Return the configured chat model with retry + provider fallback chain.
+def _compose(make_one: Callable[[str, str], Runnable]) -> Runnable:
+    """Build the primary model + provider fallback chain from a per-model factory.
 
     Primary provider/model come from :class:`~kavach.config.Settings`; fallbacks
-    use :data:`PROVIDER_DEFAULT_MODEL`. A fallback whose package is not installed
-    is skipped with a warning; a missing *primary* provider raises on first use
-    with the provider library's own (clear) ImportError.
+    use :data:`PROVIDER_DEFAULT_MODEL`. A fallback whose package is missing/
+    misconfigured is skipped with a warning; a missing *primary* provider raises on
+    first use with the provider library's own (clear) error.
     """
     s = get_settings()
-    retries = s.llm_max_retries
-    primary = _build(s.llm_provider, s.llm_model).with_retry(stop_after_attempt=retries)
-
+    primary = make_one(s.llm_provider, s.llm_model)
     fallbacks: list[Runnable] = []
     for p in s.llm_fallback_providers:
         if p == s.llm_provider:
@@ -74,11 +72,39 @@ def get_chat_model() -> Runnable:
         if not model:
             continue
         try:
-            fallbacks.append(_build(p, model).with_retry(stop_after_attempt=retries))
-        except Exception as exc:
+            fallbacks.append(make_one(p, model))
+        except Exception as exc:  # provider pkg missing / misconfigured
             logger.warning("fallback provider %r unavailable, skipping: %s", p, exc)
-
     return primary.with_fallbacks(fallbacks) if fallbacks else primary
+
+
+def _retrying(provider: str, model: str) -> Runnable:
+    return _build(provider, model).with_retry(stop_after_attempt=get_settings().llm_max_retries)
+
+
+@lru_cache
+def get_chat_model() -> Runnable:
+    """The configured chat model with retry + provider fallback chain (text in/out)."""
+    return _compose(_retrying)
+
+
+@lru_cache
+def get_structured_model(schema: type) -> Runnable:
+    """Chat model constrained to emit an instance of ``schema`` (a Pydantic model).
+
+    ``with_structured_output`` is applied to each *base* model BEFORE composing
+    retry/fallbacks — it doesn't exist on an already-wrapped runnable.
+    """
+    retries = get_settings().llm_max_retries
+
+    def make(provider: str, model: str) -> Runnable:
+        return (
+            _build(provider, model)
+            .with_structured_output(schema)
+            .with_retry(stop_after_attempt=retries)
+        )
+
+    return _compose(make)
 
 
 def approx_tokens(text: str) -> int:

@@ -6,6 +6,7 @@ structured report is also what gets persisted and what the eval harness reads.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from kavach.types import Evidence, RiskLevel, Severity
@@ -61,7 +62,7 @@ def _group_by_severity(evidence: list[Evidence]) -> dict[str, list[Evidence]]:
     return {k: v for k, v in grouped.items() if v}
 
 
-def build_report(state: dict[str, Any]) -> dict[str, Any]:
+def build_report(state: Mapping[str, Any]) -> dict[str, Any]:
     """Turn investigation state into the structured report dict."""
     evidence: list[Evidence] = state.get("evidence", [])
     risk_level = state.get("risk_level")

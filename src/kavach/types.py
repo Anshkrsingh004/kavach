@@ -25,6 +25,11 @@ RiskLevel = Literal[
     "undetermined",
 ]
 
+# Runtime-checkable set of the allowed verdicts (the safety node validates against it).
+RISK_LEVELS: frozenset[str] = frozenset(
+    {"high_risk", "some_red_flags", "no_red_flags_found", "undetermined"}
+)
+
 ToolStatus = Literal["ok", "error", "timeout", "rate_limited", "skipped"]
 
 
