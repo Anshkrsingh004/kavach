@@ -1,0 +1,94 @@
+[project]
+name = "kavach"
+version = "0.1.0"
+description = "AI scam-investigator agent for fake job/internship offers (LangGraph 1.x)."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Ansh" }]
+
+# Core runtime: deliberately lean so `uv sync` (core + dev) is fast and robust.
+# Heavy / provider-specific deps live in optional extras below and are imported
+# lazily, so the test suite (fake models, no network) needs none of them.
+dependencies = [
+    "langchain>=1.0,<2.0",
+    "langgraph>=1.0,<2.0",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "tenacity>=9.0",          # retry / backoff for flaky free-tier calls
+    "python-dotenv>=1.0",
+    "rich>=13.9",             # pretty CLI output for scripts/run_once.py
+]
+
+[project.optional-dependencies]
+# LLM providers — all swappable via init_chat_model. Install what you use.
+llm = [
+    "langchain-google-genai>=2.1",   # Gemini (default)
+    "langchain-groq>=1.0",           # fallback
+    "langchain-ollama>=1.0",         # local fallback
+]
+rag = [
+    "chromadb>=0.5",
+    "sentence-transformers>=3.0",    # pulls torch — heavy; M2 only
+]
+ocr = [
+    "pytesseract>=0.3.13",           # needs system `tesseract` binary
+    "pillow>=11.0",
+    "pypdf>=5.0",
+]
+tools = [
+    "python-whois>=0.9.5",
+    "dnspython>=2.7",
+    "rapidfuzz>=3.10",
+    "ddgs>=9.0",                     # keyless DuckDuckGo search
+    "httpx>=0.27",
+]
+api = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "python-telegram-bot>=21.0",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.2",
+    "langgraph-checkpoint-postgres>=2.0",
+    "slowapi>=0.1.9",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kavach"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+packages = ["kavach"]
+disallow_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+ignore_missing_imports = true   # optional deps (whois, chromadb, ...) are untyped/absent
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["src"]

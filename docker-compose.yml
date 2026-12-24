@@ -1,0 +1,29 @@
+# Local stack. M1 only needs Postgres (used from M2 for the checkpointer +
+# cases/audit). The `app` service (FastAPI + Telegram webhook) is wired in M3.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kavach
+      POSTGRES_PASSWORD: kavach
+      POSTGRES_DB: kavach
+    ports:
+      - "5432:5432"
+    volumes:
+      - kavach_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kavach"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # app:                       # TODO(M3)
+  #   build: .
+  #   env_file: .env
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #   ports: ["8000:8000"]
+
+volumes:
+  kavach_pgdata:
