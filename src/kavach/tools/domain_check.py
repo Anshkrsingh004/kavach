@@ -10,8 +10,6 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from rapidfuzz import fuzz
-
 from kavach.config import get_settings
 from kavach.tools.base import ToolResult, kavach_tool
 from kavach.types import Evidence, make_evidence
@@ -71,7 +69,13 @@ def _sld(domain: str) -> str:
 
 def detect_lookalike(domain: str) -> dict[str, Any] | None:
     """Return the closest impersonated brand if the domain *resembles* but isn't
-    exactly a known brand (typosquat), else None. Pure function."""
+    exactly a known brand (typosquat), else None. Needs the `tools` extra
+    (rapidfuzz); degrades to None if it isn't installed."""
+    try:
+        from rapidfuzz import fuzz
+    except ImportError:
+        return None
+
     sld = _sld(domain)
     if not sld or sld in _BRANDS:  # empty or an exact brand -> not a look-alike
         return None
