@@ -13,7 +13,7 @@ def test_applicable_actions_derived_from_entities() -> None:
     }
     actions = applicable_actions(state)
     tools = {a["tool"] for a in actions}
-    assert tools == {"doc_red_flags", "domain_check", "link_analyzer"}
+    assert tools == {"doc_red_flags", "scam_pattern_rag", "domain_check", "link_analyzer"}
     # one domain_check per domain, one link_analyzer per link
     assert {a["tool"]: a["args"]["domain"] for a in actions if a["tool"] == "domain_check"} == {
         "domain_check": "acme.in"
@@ -33,7 +33,10 @@ def test_remaining_excludes_already_run() -> None:
     state = {
         "extracted_text": "pay deposit",
         "entities": {},
-        "tool_calls": [{"tool": "doc_red_flags", "args": {"key": "doc_red_flags"}}],
+        "tool_calls": [
+            {"tool": "doc_red_flags", "args": {"key": "doc_red_flags"}},
+            {"tool": "scam_pattern_rag", "args": {"key": "scam_pattern_rag"}},
+        ],
     }
     assert remaining_actions(state) == []
 

@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     # follows redirects when link_follow_redirects is on (off by default — SSRF risk).
     enable_network_tools: bool = True
     link_follow_redirects: bool = False
+    enable_rag: bool = True  # scam-pattern retrieval; off in tests (avoids model download)
 
     # --- guardrails / budgets ---
     max_steps: int = 6

@@ -4,9 +4,10 @@ Deterministic on purpose: the verdict is derived from the evidence severities
 (``report.builder.assess_risk``), so it's auditable and free — the LLM's job was
 to decide *which* evidence to gather, not to grade it.
 
-SAFETY INVARIANT in action: if any check failed/was skipped AND nothing was
+SAFETY INVARIANT in action: if a check we *attempted* failed AND nothing was
 found, the result is ``undetermined`` — absence of evidence is never a clean
-bill of health.
+bill of health. ("skipped" is a deliberate non-run — a disabled/not-applicable
+tool — so it doesn't by itself force undetermined.)
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from typing import Any
 from kavach.agent.state import InvestigationState
 from kavach.report import assess_risk
 
-_INCOMPLETE = {"error", "timeout", "rate_limited", "skipped"}
+_INCOMPLETE = {"error", "timeout", "rate_limited"}
 
 
 def judge(state: InvestigationState) -> dict[str, Any]:

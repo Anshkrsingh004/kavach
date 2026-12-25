@@ -29,7 +29,8 @@ llm = [
 ]
 rag = [
     "chromadb>=0.5",
-    "sentence-transformers>=3.0",    # pulls torch — heavy; M2 only
+    "onnxruntime>=1.17",   # chromadb's default MiniLM embeddings (local, no torch)
+    # Optional heavier alternative embeddings: "sentence-transformers>=3.0"
 ]
 ocr = [
     "pytesseract>=0.3.13",           # needs system `tesseract` binary

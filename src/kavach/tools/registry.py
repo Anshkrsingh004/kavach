@@ -14,14 +14,15 @@ from kavach.tools.company_verifier import company_verifier
 from kavach.tools.doc_red_flags import doc_red_flags
 from kavach.tools.domain_check import domain_check
 from kavach.tools.link_analyzer import link_analyzer
+from kavach.tools.scam_pattern_rag import scam_pattern_rag
 
 # The allowlist — the ONLY tools the agent may dispatch.
-# scam_pattern_rag is added in Milestone 2c (needs the ChromaDB index).
 _REGISTRY: dict[str, ToolFn] = {
     "doc_red_flags": doc_red_flags,
     "domain_check": domain_check,
     "link_analyzer": link_analyzer,
     "company_verifier": company_verifier,
+    "scam_pattern_rag": scam_pattern_rag,
 }
 
 

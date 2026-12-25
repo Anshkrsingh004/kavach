@@ -29,8 +29,11 @@ def test_plan_picks_a_check_then_has_none_left() -> None:
     state = {"step_count": 0, "tokens_used": 0, "extracted_text": "pay deposit", "entities": {}}
     first = plan(state)
     assert first["next_action"]["tool"] == "doc_red_flags"
-    # once it's recorded as done, planning finishes
-    state["tool_calls"] = [{"tool": "doc_red_flags", "args": {"key": "doc_red_flags"}}]
+    # once all text-wide checks are recorded as done, planning finishes
+    state["tool_calls"] = [
+        {"tool": "doc_red_flags", "args": {"key": "doc_red_flags"}},
+        {"tool": "scam_pattern_rag", "args": {"key": "scam_pattern_rag"}},
+    ]
     assert plan(state)["next_action"] is None
 
 

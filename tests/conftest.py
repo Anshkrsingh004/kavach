@@ -31,6 +31,7 @@ def _offline(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("KAVACH_USE_LLM_PLANNER", "false")
     monkeypatch.setenv("KAVACH_USE_LLM_EXTRACT", "false")
     monkeypatch.setenv("KAVACH_ENABLE_NETWORK_TOOLS", "false")
+    monkeypatch.setenv("KAVACH_ENABLE_RAG", "false")
     from kavach.config import get_settings
 
     get_settings.cache_clear()
