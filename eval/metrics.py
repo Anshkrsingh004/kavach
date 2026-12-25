@@ -52,6 +52,10 @@ def method_metrics(rows: list[dict[str, Any]], pred_key: str, latency_key: str) 
 def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Per-method metrics. Includes ``baseline`` only if any row has a baseline pred."""
     out: dict[str, Any] = {"agent": method_metrics(rows, "agent_pred", "agent_latency_ms")}
-    if any("baseline_pred" in r for r in rows):
-        out["baseline"] = method_metrics(rows, "baseline_pred", "baseline_latency_ms")
+    # Only count baseline rows whose call actually produced a prediction (failed/
+    # rate-limited calls are excluded so they don't skew the baseline's numbers).
+    baseline_rows = [r for r in rows if r.get("baseline_pred") is not None]
+    if baseline_rows:
+        out["baseline"] = method_metrics(baseline_rows, "baseline_pred", "baseline_latency_ms")
+        out["baseline"]["n_evaluated"] = len(baseline_rows)
     return out

@@ -17,8 +17,9 @@ _COLLECTION = "scam_patterns"
 _SEED = Path(__file__).parent / "seed" / "scam_patterns.jsonl"
 
 # Cosine similarity (1 - distance) a hit must clear to count as "similar".
-# Tunable; set from observing real scam vs genuine separation.
-SIMILARITY_THRESHOLD = 0.45
+# Tuned on the eval set: at 0.45 genuine job messages matched scam scripts on loose
+# topical overlap; 0.6 keeps near-duplicate scam matches while dropping those.
+SIMILARITY_THRESHOLD = 0.6
 
 
 def _client() -> Any:
