@@ -16,6 +16,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
 
 from kavach.api.routes import health, investigate
+from kavach.bot import telegram as telegram_bot
 from kavach.config import get_settings
 from kavach.persistence.db import get_engine, init_tables
 
@@ -33,4 +34,5 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(investigate.router)
+    app.include_router(telegram_bot.router)  # /telegram/webhook (503 until a token is set)
     return app

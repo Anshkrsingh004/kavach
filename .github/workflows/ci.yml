@@ -17,8 +17,8 @@ jobs:
           python-version: "3.12"
           enable-cache: true
 
-      - name: Install (core + dev)
-        run: uv sync --group dev
+      - name: Install (core + dev + api)
+        run: uv sync --group dev --extra api  # fastapi / slowapi / python-telegram-bot for API+bot tests
 
       - name: Lint (ruff)
         run: uv run ruff check .

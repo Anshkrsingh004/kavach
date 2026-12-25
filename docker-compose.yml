@@ -1,5 +1,4 @@
-# Local stack. M1 only needs Postgres (used from M2 for the checkpointer +
-# cases/audit). The `app` service (FastAPI + Telegram webhook) is wired in M3.
+# Local stack: Postgres + the Kavach API (FastAPI + Telegram webhook).
 services:
   db:
     image: postgres:16-alpine
@@ -17,13 +16,17 @@ services:
       timeout: 3s
       retries: 10
 
-  # app:                       # TODO(M3)
-  #   build: .
-  #   env_file: .env
-  #   depends_on:
-  #     db:
-  #       condition: service_healthy
-  #   ports: ["8000:8000"]
+  app:
+    build: .
+    env_file: .env
+    environment:
+      # Reach Postgres via the compose service name, not localhost.
+      KAVACH_DATABASE_URL: postgresql+psycopg://kavach:kavach@db:5432/kavach
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
 
 volumes:
   kavach_pgdata:

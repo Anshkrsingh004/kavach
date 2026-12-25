@@ -14,11 +14,10 @@ Built to run at **₹0** — free tiers and local tooling only, no paid services
 
 ## Status
 
-**Milestone 1 — walking skeleton** (current). The agent runs `ingest → extract → report`
-end-to-end on text and produces a real report using deterministic checks
-(`doc_red_flags`), with no LLM or network calls required. Later milestones add the
-planning loop, the remaining tools, OCR, the Telegram/FastAPI interface, and a measured
-evaluation. See [`docs/PLAN.md`](docs/PLAN.md).
+**Milestones 1–3 complete.** The full agent loop, all five tools, OCR, EN/HI reports,
+persistence, the FastAPI gateway, and the Telegram bot are built and green. Investigations
+run end-to-end in <5s with no paid services. **Milestone 4** (evaluation harness vs a
+single-prompt baseline) is next. See [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Quickstart
 
@@ -33,12 +32,41 @@ uv run python scripts/run_once.py --text \
   "You are selected! Pay Rs 1999 refundable security deposit to confirm your WFH job. hr.acme@gmail.com"
 ```
 
-To use real LLMs later, copy `.env.example` to `.env`, add a free
+To use real LLMs (opt-in — see note below), copy `.env.example` to `.env`, add a free
 [Google AI Studio](https://aistudio.google.com/apikey) key, and install the extra:
 
 ```bash
 uv sync --group dev --extra llm
 ```
+
+> **LLM is opt-in.** The deterministic rules + tools are the default workhorse (fast, ₹0).
+> Set `KAVACH_USE_LLM_EXTRACT=true` / `KAVACH_USE_LLM_PLANNER=true` for LLM-assisted entity
+> extraction / tool selection (slower, since Gemini 3.x "thinking" adds latency).
+
+## Running the API & Telegram bot
+
+```bash
+# 1. Postgres + the API, in Docker:
+docker compose up -d db && uv sync --extra api
+cp .env.example .env            # add KAVACH_TELEGRAM_BOT_TOKEN (from @BotFather) etc.
+uv run python scripts/init_db.py
+uv run python scripts/seed_rag.py        # needs --extra rag; builds the scam-pattern index
+
+# 2. Serve the gateway:
+uv run uvicorn kavach.api.main:create_app --factory --port 8000
+
+# 3. Try the API:
+curl -XPOST localhost:8000/investigate -H 'content-type: application/json' \
+  -d '{"text":"Pay Rs 2000 security deposit for your WFH job"}'   # -> {case_id, status}
+curl localhost:8000/cases/<case_id>                               # -> verdict + report
+
+# 4. Telegram: expose the webhook with a free tunnel and register it:
+#    cloudflared tunnel --url http://localhost:8000
+#    then set the webhook (uses KAVACH_TELEGRAM_WEBHOOK_SECRET):
+#    curl "https://api.telegram.org/bot<token>/setWebhook?url=https://<tunnel>/telegram/webhook&secret_token=<secret>"
+```
+
+Everything also runs in one shot with `docker compose up --build` (API on :8000).
 
 ## Architecture (v1)
 
@@ -47,7 +75,7 @@ message ─► ingest ─► extract ─► plan ⇄ act ─► judge ─► saf
                       (entities)  (tools, budgeted)   (verdict)  (guardrail)   (EN/HI)
 ```
 
-- **Agent:** LangGraph `StateGraph`, durable via a Postgres checkpointer (M2).
+- **Agent:** LangGraph `StateGraph`, durable via a sync Postgres checkpointer.
 - **LLM:** model-agnostic via `init_chat_model` — Gemini default, Groq/Ollama fallback.
 - **Tools:** `domain_check`, `link_analyzer`, `company_verifier`, `doc_red_flags`,
   `scam_pattern_rag` — each returns a `ToolResult`, never raises, and runs behind an
