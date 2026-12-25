@@ -1,17 +1,57 @@
-"""Metrics over eval runs. (Milestone 4)
+"""Metrics over eval runs. Pure functions — only measured numbers, never invented.
 
-TODO(ansh/M4): compute from (label, predicted_risk, latency_ms, tokens):
-  * scam catch rate  = recall on the scam class
-  * false-alarm rate = genuine messages predicted as flagged
-  * latency p50 / p95
-  * tokens & est. cost per investigation (₹0, but track usage)
-Map risk_level -> flagged: {high_risk, some_red_flags} = flagged;
-no_red_flags_found = not flagged; handle 'undetermined' explicitly (report it,
-don't silently fold it either way). Only measured numbers; never fabricate.
+A result row is a dict with at least: ``label`` ("scam"|"genuine"), a prediction
+key (``agent_pred`` / ``baseline_pred``, a ``RiskLevel``), and a latency key.
+
+Binary mapping for catch/false-alarm: {high_risk, some_red_flags} = "flagged"
+(predicts scam); no_red_flags_found / undetermined = not flagged. 'undetermined'
+is also reported on its own so a reader can see where the agent abstained.
 """
 
 from __future__ import annotations
 
+from typing import Any
 
-def compute_metrics(rows: list[dict]) -> dict:
-    raise NotImplementedError("metrics — implement in Milestone 4")
+FLAGGED = {"high_risk", "some_red_flags"}
+
+
+def _percentile(values: list[float], p: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    k = (len(ordered) - 1) * p
+    lo = int(k)
+    hi = min(lo + 1, len(ordered) - 1)
+    return ordered[lo] + (ordered[hi] - ordered[lo]) * (k - lo)
+
+
+def method_metrics(rows: list[dict[str, Any]], pred_key: str, latency_key: str) -> dict[str, Any]:
+    scams = [r for r in rows if r.get("label") == "scam"]
+    genuine = [r for r in rows if r.get("label") == "genuine"]
+
+    def is_flagged(r: dict[str, Any]) -> bool:
+        return r.get(pred_key) in FLAGGED
+
+    caught = sum(1 for r in scams if is_flagged(r))
+    false_alarms = sum(1 for r in genuine if is_flagged(r))
+    undetermined = sum(1 for r in rows if r.get(pred_key) == "undetermined")
+    latencies = [float(r[latency_key]) for r in rows if r.get(latency_key) is not None]
+
+    return {
+        "n": len(rows),
+        "n_scam": len(scams),
+        "n_genuine": len(genuine),
+        "scam_catch_rate": (caught / len(scams)) if scams else None,
+        "false_alarm_rate": (false_alarms / len(genuine)) if genuine else None,
+        "undetermined": undetermined,
+        "latency_ms_p50": round(_percentile(latencies, 0.5)) if latencies else None,
+        "latency_ms_p95": round(_percentile(latencies, 0.95)) if latencies else None,
+    }
+
+
+def compute_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Per-method metrics. Includes ``baseline`` only if any row has a baseline pred."""
+    out: dict[str, Any] = {"agent": method_metrics(rows, "agent_pred", "agent_latency_ms")}
+    if any("baseline_pred" in r for r in rows):
+        out["baseline"] = method_metrics(rows, "baseline_pred", "baseline_latency_ms")
+    return out
