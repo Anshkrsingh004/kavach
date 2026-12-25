@@ -18,6 +18,7 @@ dependencies = [
     "tenacity>=9.0",          # retry / backoff for flaky free-tier calls
     "python-dotenv>=1.0",
     "rich>=13.9",             # pretty CLI output for scripts/run_once.py
+    "sqlalchemy>=2.0",        # cases + audit_log (SQLite in tests, Postgres in prod)
 ]
 
 [project.optional-dependencies]
@@ -48,9 +49,8 @@ api = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
     "python-telegram-bot>=21.0",
-    "sqlalchemy>=2.0",
-    "psycopg[binary]>=3.2",
-    "langgraph-checkpoint-postgres>=2.0",
+    "psycopg[binary]>=3.2",                # Postgres driver (prod)
+    "langgraph-checkpoint-postgres>=2.0",  # durable LangGraph checkpointer (wired in M3)
     "slowapi>=0.1.9",
 ]
 

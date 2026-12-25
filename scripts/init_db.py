@@ -1,17 +1,22 @@
-"""Create Postgres tables + checkpointer schema. (Milestone 2)
+"""Create the Kavach database tables.
 
     uv run python scripts/init_db.py
 
-TODO(ansh/M2): create the ``cases`` / ``audit_log`` tables and run the
-AsyncPostgresSaver setup() to create its checkpoint tables. Needs the `api` extra
-and a running Postgres (``docker compose up -d db``).
+Creates the ORM tables (cases, audit_log) in the configured database
+(KAVACH_DATABASE_URL). For Postgres, first start it: ``docker compose up -d db``,
+and install the driver: ``uv sync --extra api``. The LangGraph Postgres
+checkpointer's own tables are created by the app at startup (Milestone 3).
 """
 
 from __future__ import annotations
 
 
 def main() -> None:
-    raise NotImplementedError("init_db — implement in Milestone 2")
+    from kavach.persistence.db import get_engine, init_tables
+
+    engine = get_engine()
+    init_tables(engine)
+    print(f"Created Kavach tables (cases, audit_log) in {engine.url}.")
 
 
 if __name__ == "__main__":
