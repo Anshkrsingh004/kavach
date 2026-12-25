@@ -84,6 +84,29 @@ message ─► ingest ─► extract ─► plan ⇄ act ─► judge ─► saf
   background tasks (Redis queue + React web app are v1.1).
 - **Storage:** Postgres (cases, audit log, checkpoints) + embedded ChromaDB (RAG).
 
+## Evaluation (measured, not invented)
+
+`eval/` runs the agent **and** a single-prompt LLM baseline over a labeled dataset and
+reports only measured numbers. Latest run — n=50 (26 scam / 24 genuine), see
+[`eval/results/latest.md`](eval/results/latest.md):
+
+| metric | agent | single-prompt baseline |
+| --- | --- | --- |
+| scam catch rate (↑) | **100%** | 100% |
+| false-alarm rate (↓) | 16.7% | 16.7% |
+| latency p50 | **216 ms** | ~6.5 s |
+| cost | **₹0 (no LLM calls)** | 1 LLM call / message |
+
+The deterministic agent **matches** a single LLM prompt's accuracy on this set while being
+~30× faster, free, and explainable (cited evidence + sources) under safety guardrails. The
+remaining false alarms are legitimate onboarding that asks for bank/PAN (cautioned by design)
+and loose RAG topical matches. Reproduce:
+
+```bash
+uv run python -m eval.harness --no-baseline     # agent only — offline, ₹0
+uv run python -m eval.harness                    # + single-prompt baseline (needs an LLM key)
+```
+
 ## Project layout
 
 ```
@@ -94,16 +117,34 @@ tests/        unit + integration (fake models, no real LLM)
 scripts/      run_once · init_db · seed_rag
 ```
 
-## Setup notes for later milestones
+## Optional extras / local setup
 
-- **OCR (M2):** needs the system `tesseract` binary.
-  Windows: [UB-Mannheim installer](https://github.com/UB-Mannheim/tesseract/wiki) or
-  `choco install tesseract`. Then `uv sync --extra ocr`.
-- **Postgres (M2):** `docker compose up -d db`.
-- **RAG (M2):** `uv sync --extra rag` (pulls `sentence-transformers`).
+- **OCR:** needs the system `tesseract` binary for screenshots (PDFs use `pypdf`, no binary;
+  images can also use the opt-in Gemini-vision fallback). Windows:
+  [UB-Mannheim installer](https://github.com/UB-Mannheim/tesseract/wiki) or
+  `choco install tesseract`; then `uv sync --extra ocr`.
+- **Postgres:** `docker compose up -d db`, then `uv sync --extra api`.
+- **RAG:** `uv sync --extra rag` — ChromaDB + a local ONNX MiniLM embedder (no torch, no key);
+  then `uv run python scripts/seed_rag.py` to build the index.
 
-## Privacy
+## Privacy & retention
 
-Forwarded messages are untrusted and may contain personal data. Phone numbers, emails,
-and Aadhaar-like IDs are masked before anything is logged or written to the audit trail
-(`kavach.ingest.pii`), and raw media is deleted within a configurable retention window.
+Forwarded messages are untrusted and may contain personal data.
+
+- **Redaction:** phone numbers, emails, and Aadhaar-like IDs are masked (`kavach.ingest.pii`)
+  before anything is logged or written to `audit_log` — including values that leaked into
+  evidence. The audit trail stores PII-free action keys, not raw arguments.
+- **Retention:** each case has `retention_expires_at` (= created + `KAVACH_RETENTION_DAYS`,
+  default 7); `repository.purge_expired` deletes expired cases and their audit rows.
+- **Media:** forwarded screenshots/PDFs go to a temp path and are deleted right after OCR.
+- **Secrets:** `.env` is git-ignored; provider keys are read from the environment, never committed.
+
+## How it stays ₹0
+
+- No paid services, nothing needing a card. LLMs are opt-in and free-tier (Gemini / Groq) or
+  local (Ollama) via `init_chat_model`, with retry + provider fallback + response caching.
+- The **default pipeline is deterministic** (rules + tools + local ONNX RAG embeddings) and
+  makes **no LLM calls** — fast and free.
+- Free-tier resilience: 429 backoff, provider fallback, per-investigation step/token budgets,
+  and tools that fail soft (absence of evidence ⇒ "undetermined", never "safe").
+- CI runs on free GitHub Actions minutes with fake models — no real LLM, network, or DB.

@@ -1,5 +1,10 @@
 # Kavach — v1 Plan
 
+> **Status: v1 complete (Milestones 1–4).** Full agent loop, 5 tools, OCR, EN/HI reports,
+> FastAPI + Telegram, Postgres persistence + checkpointer, and a measured eval vs a
+> single-prompt baseline (`eval/results/latest.md`). 76 tests, ruff/mypy clean, CI green.
+> Deferred to **v1.1:** Redis job queue, React web app, grow eval toward 200.
+
 AI scam-investigator agent for **fake job/internship offers**. Forward a message
 (text, link, screenshot, or offer-letter PDF) and a LangGraph agent investigates it
 like a fraud analyst: extracts entities, decides which checks to run, gathers evidence
