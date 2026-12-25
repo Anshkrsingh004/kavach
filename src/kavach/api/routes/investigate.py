@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from kavach.agent import initial_state
 from kavach.api.deps import require_api_key
 from kavach.persistence import repository as repo
+from kavach.persistence.checkpointer import checkpointer_context
 from kavach.persistence.db import get_sessionmaker
 from kavach.service import investigate as run_investigation
 
@@ -37,7 +38,8 @@ def _run_and_persist(case_id: str, text: str | None, url: str | None, lang: str)
         lang=lang,  # type: ignore[arg-type]
         channel="api",
     )
-    final = run_investigation(state)
+    with checkpointer_context() as checkpointer:
+        final = run_investigation(state, checkpointer=checkpointer)
     with get_sessionmaker()() as session:
         for call in final.get("tool_calls", []):
             repo.append_audit(
