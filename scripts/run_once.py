@@ -35,15 +35,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run one Kavach investigation.")
     parser.add_argument("--text", help="message text to investigate")
     parser.add_argument("--url", help="a suspicious URL")
+    parser.add_argument("--image", action="append", help="path to a screenshot (repeatable)")
+    parser.add_argument("--pdf", action="append", help="path to an offer-letter PDF (repeatable)")
     parser.add_argument("--lang", default="en", choices=["en", "hi"])
     args = parser.parse_args()
-    if not (args.text or args.url):
-        parser.error("provide --text and/or --url")
+    if not (args.text or args.url or args.image or args.pdf):
+        parser.error("provide at least one of --text / --url / --image / --pdf")
 
     console = Console()
     state = initial_state(
         text=args.text,
         url=args.url,
+        image_paths=args.image,
+        pdf_paths=args.pdf,
         lang=cast(Literal["en", "hi"], args.lang),
         channel="api",
     )

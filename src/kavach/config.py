@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     # them on for richer analysis when latency isn't critical. Forced off in tests.
     use_llm_planner: bool = False
     use_llm_extract: bool = False
+    # OCR: Tesseract is used for images when available; this opt-in fallback sends
+    # the image to a vision LLM (Gemini) when Tesseract is missing or yields nothing.
+    use_vision_fallback: bool = False
 
     # Network-dependent tool behavior. Off in tests for offline determinism.
     # When off, domain_check does look-alike analysis only (no WHOIS/DNS) and
