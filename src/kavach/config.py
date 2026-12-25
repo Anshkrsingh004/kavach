@@ -54,9 +54,18 @@ class Settings(BaseSettings):
     token_budget: int = 20_000
     tool_timeout_s: float = 10.0
 
-    # --- persistence (used from M2) ---
+    # --- persistence ---
     database_url: str = "postgresql+psycopg://kavach:kavach@localhost:5432/kavach"
     retention_days: int = 7
+
+    # --- API gateway (M3) ---
+    api_key: str | None = None  # if set, /investigate & /cases require this X-API-Key
+    rate_limit: str = "60/minute"  # in-process per-client limit (slowapi)
+
+    # --- Telegram bot (M3) ---
+    telegram_bot_token: str | None = None
+    telegram_webhook_secret: str | None = None  # verifies Telegram webhook calls
+    public_base_url: str | None = None  # e.g. https://<tunnel> for webhook registration
 
     # --- privacy ---
     redact_pii_in_logs: bool = True

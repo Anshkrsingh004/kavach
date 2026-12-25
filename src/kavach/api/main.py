@@ -1,16 +1,36 @@
-"""FastAPI app factory. (Milestone 3)
+"""FastAPI app factory.
 
-TODO(ansh/M3): ``create_app()`` mounting routes:
-  GET  /health
-  POST /investigate     -> create case, kick off agent as a background task, return case_id
-  GET  /cases/{id}      -> poll status/result
-  POST /telegram/webhook-> verify secret-token header, enqueue background investigation
-Add API-key auth (deps.py), Telegram secret-token check, and in-process rate
-limiting (rate_limit.py). Needs the `api` extra.
+    uv run uvicorn "kavach.api.main:create_app" --factory --reload
+
+Mounts health + investigation routes, creates DB tables on startup, and applies
+an in-process per-client rate limit (slowapi — no Redis). The Telegram webhook
+route is added by ``kavach.bot.telegram`` (M3c).
 """
 
 from __future__ import annotations
 
+from fastapi import FastAPI
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+from slowapi.util import get_remote_address
 
-def create_app() -> object:
-    raise NotImplementedError("FastAPI app — implement in Milestone 3")
+from kavach.api.routes import health, investigate
+from kavach.config import get_settings
+from kavach.persistence.db import get_engine, init_tables
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(title="Kavach API", version="0.1.0")
+
+    limiter = Limiter(key_func=get_remote_address, default_limits=[settings.rate_limit])
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
+    app.add_middleware(SlowAPIMiddleware)
+
+    init_tables(get_engine())
+
+    app.include_router(health.router)
+    app.include_router(investigate.router)
+    return app
